@@ -38,8 +38,11 @@
     "step": {
       "init": {
         "title": "AbschlagPilot Einstellungen",
+        "description": "Passe das Abruf-Intervall an oder ordne deine Home-Assistant-Zählersensoren für den automatischen Tages-Sync an AbschlagPilot zu.",
         "data": {
-          "scan_interval": "Abruf-Intervall (Sekunden, Standard: 3600)"
+          "scan_interval": "Abruf-Intervall (Sekunden, Standard: 3600)",
+          "push_enabled": "Täglichen Zählerstands-Sync an AbschlagPilot aktivieren",
+          "push_time": "Uhrzeit für den täglichen Sync"
         }
       }
     }
@@ -65,6 +68,9 @@
     },
     "binary_sensor": {
       "alerts": { "name": "Warnungen" }
+    },
+    "button": {
+      "push_now": { "name": "Zählerstände jetzt senden" }
     }
   }
 }

@@ -38,8 +38,11 @@
     "step": {
       "init": {
         "title": "AbschlagPilot Settings",
+        "description": "Adjust the polling interval or map your Home Assistant meter sensors for daily automatic syncing to AbschlagPilot.",
         "data": {
-          "scan_interval": "Polling interval (seconds, default: 3600)"
+          "scan_interval": "Polling interval (seconds, default: 3600)",
+          "push_enabled": "Enable daily meter reading sync to AbschlagPilot",
+          "push_time": "Daily sync time"
         }
       }
     }
@@ -65,6 +68,9 @@
     },
     "binary_sensor": {
       "alerts": { "name": "Alerts" }
+    },
+    "button": {
+      "push_now": { "name": "Push meter readings now" }
     }
   }
 }

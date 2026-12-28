@@ -31,6 +31,17 @@ Offizielle Home-Assistant-Integration für [AbschlagPilot](https://abschlagpilot
 
 ---
 
+## Bidirektionaler Zählerstands-Sync (HA ➔ AbschlagPilot)
+
+Du kannst deine Home-Assistant-Zählersensoren direkt in der Integrations-UI an AbschlagPilot zurücksenden (kein `rest_command` und kein Blueprint erforderlich):
+
+1. Öffne *Einstellungen ➔ Geräte & Dienste ➔ AbschlagPilot ➔ **Konfigurieren***.
+2. Aktiviere **„Täglichen Zählerstands-Sync an AbschlagPilot aktivieren“** und wähle die gewünschte Uhrzeit (Standard: `23:55`).
+3. Ordne jedem deiner AbschlagPilot-Zähler (z. B. Hauptstrom, Gas, Wasser, Balkonkraftwerk, Einspeisung `2.8.0`) den passenden Home-Assistant-Sensor per Dropdown zu.
+4. Über den neuen Geräte-Button **„Zählerstände jetzt senden“** oder die Aktion `abschlagpilot.push_readings` kannst du jederzeit einen sofortigen Sync auslösen.
+
+---
+
 ## Datenschutz & Polling
 
 - **Stündliches Polling (`scan_interval: 3600s`):** Standardmäßig fragt die Integration die Kennzahlen einmal pro Stunde ab (konfigurierbar über *Konfigurieren* auf der Integrationskarte, minimal `300s`).

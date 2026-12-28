@@ -11,6 +11,9 @@ from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResu
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
+    BooleanSelector,
+    EntitySelector,
+    EntitySelectorConfig,
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
@@ -21,6 +24,7 @@ from homeassistant.helpers.selector import (
     TextSelector,
     TextSelectorConfig,
     TextSelectorType,
+    TimeSelector,
 )
 
 from .api import (
@@ -31,10 +35,14 @@ from .api import (
 from .const import (
     CONF_API_KEY,
     CONF_BASE_URL,
+    CONF_METER_MAPPINGS,
     CONF_PROPERTY_ID,
     CONF_PROPERTY_NAME,
+    CONF_PUSH_ENABLED,
+    CONF_PUSH_TIME,
     CONF_SCAN_INTERVAL,
     DEFAULT_BASE_URL,
+    DEFAULT_PUSH_TIME,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
     MAX_SCAN_INTERVAL,
@@ -200,27 +208,77 @@ class AbschlagPilotOptionsFlowHandler(OptionsFlow):
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Manage integration options (polling interval)."""
+        """Manage integration options (polling interval & optional sensor push)."""
+        coordinator = self.hass.data.get(DOMAIN, {}).get(self._config_entry.entry_id)
+        meters: list[dict[str, Any]] = []
+        if coordinator and coordinator.data:
+            meters = coordinator.data.get("meters") or []
+
+        # Build unique display labels per active AbschlagPilot meter
+        label_to_meter_id: dict[str, str] = {}
+        used_labels: set[str] = set()
+        for m in meters:
+            m_id = str(m.get("meter_id") or "")
+            if not m_id:
+                continue
+            base_label = f"{m.get('name', 'Zähler')} ({m.get('unit', 'kWh')})"
+            label = base_label if base_label not in used_labels else f"{base_label} [{m_id[:6]}]"
+            used_labels.add(label)
+            label_to_meter_id[label] = m_id
+
         if user_input is not None:
+            new_mappings: dict[str, str] = {}
+            for label, m_id in label_to_meter_id.items():
+                ent_id = user_input.get(label)
+                if ent_id:
+                    new_mappings[m_id] = str(ent_id)
+
             return self.async_create_entry(
                 title="",
-                data={CONF_SCAN_INTERVAL: int(user_input[CONF_SCAN_INTERVAL])},
+                data={
+                    CONF_SCAN_INTERVAL: int(user_input[CONF_SCAN_INTERVAL]),
+                    CONF_PUSH_ENABLED: bool(user_input.get(CONF_PUSH_ENABLED, False)),
+                    CONF_PUSH_TIME: str(user_input.get(CONF_PUSH_TIME, DEFAULT_PUSH_TIME)),
+                    CONF_METER_MAPPINGS: new_mappings,
+                },
             )
 
         current_interval = self._config_entry.options.get(
             CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL
         )
-        schema = vol.Schema(
-            {
-                vol.Required(CONF_SCAN_INTERVAL, default=current_interval): NumberSelector(
-                    NumberSelectorConfig(
-                        min=MIN_SCAN_INTERVAL,
-                        max=MAX_SCAN_INTERVAL,
-                        step=60,
-                        unit_of_measurement="s",
-                        mode=NumberSelectorMode.BOX,
-                    )
-                )
-            }
+        current_push_enabled = bool(
+            self._config_entry.options.get(CONF_PUSH_ENABLED, False)
         )
-        return self.async_show_form(step_id="init", data_schema=schema)
+        current_push_time = str(
+            self._config_entry.options.get(CONF_PUSH_TIME, DEFAULT_PUSH_TIME)
+        )
+        existing_mappings: dict[str, str] = dict(
+            self._config_entry.options.get(CONF_METER_MAPPINGS) or {}
+        )
+
+        schema_dict: dict[Any, Any] = {
+            vol.Required(CONF_SCAN_INTERVAL, default=current_interval): NumberSelector(
+                NumberSelectorConfig(
+                    min=MIN_SCAN_INTERVAL,
+                    max=MAX_SCAN_INTERVAL,
+                    step=60,
+                    unit_of_measurement="s",
+                    mode=NumberSelectorMode.BOX,
+                )
+            ),
+            vol.Required(CONF_PUSH_ENABLED, default=current_push_enabled): BooleanSelector(),
+            vol.Required(CONF_PUSH_TIME, default=current_push_time): TimeSelector(),
+        }
+
+        for label, m_id in label_to_meter_id.items():
+            existing_entity = existing_mappings.get(m_id)
+            opt_key = (
+                vol.Optional(label, description={"suggested_value": existing_entity})
+                if existing_entity
+                else vol.Optional(label)
+            )
+            schema_dict[opt_key] = EntitySelector(
+                EntitySelectorConfig(domain="sensor")
+            )
+
+        return self.async_show_form(step_id="init", data_schema=vol.Schema(schema_dict))

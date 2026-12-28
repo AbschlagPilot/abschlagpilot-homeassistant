@@ -9,6 +9,7 @@ from typing import Any
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.util import dt as dt_util
 
 from .api import (
     AbschlagPilotApiClient,
@@ -49,3 +50,64 @@ class AbschlagPilotDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             ) from err
         except AbschlagPilotConnectionError as err:
             raise UpdateFailed(f"Fehler beim Abrufen der AbschlagPilot-Daten: {err}") from err
+
+    async def async_push_configured_readings(
+        self, meter_mappings: dict[str, str]
+    ) -> dict[str, Any] | None:
+        """Read configured HA sensor states and push them to AbschlagPilot."""
+        if not meter_mappings:
+            _LOGGER.info("Keine Zähler-Zuordnungen für den Push konfiguriert.")
+            return None
+
+        today_str = dt_util.now().strftime("%Y-%m-%d")
+        readings: list[dict[str, Any]] = []
+
+        for meter_id, entity_id in meter_mappings.items():
+            if not entity_id:
+                continue
+            state = self.hass.states.get(entity_id)
+            if state is None or str(state.state).strip().lower() in (
+                "unknown",
+                "unavailable",
+                "",
+                "none",
+            ):
+                _LOGGER.debug(
+                    "Überspringe Sensor %s (Zustand ungültig: %s)",
+                    entity_id,
+                    state.state if state else "None",
+                )
+                continue
+
+            try:
+                val = float(str(state.state).replace(",", ".").strip())
+            except ValueError:
+                _LOGGER.warning(
+                    "Konnte Sensorwert von %s (%s) nicht als Zahl parsen.",
+                    entity_id,
+                    state.state,
+                )
+                continue
+
+            readings.append(
+                {
+                    "meter_id": meter_id,
+                    "value": val,
+                    "date": today_str,
+                    "note": "Home Assistant Auto-Sync",
+                }
+            )
+
+        if not readings:
+            _LOGGER.info("Keine gültigen Sensorwerte zum Senden gefunden.")
+            return None
+
+        result = await self.client.async_push_readings(readings)
+        _LOGGER.info(
+            "AbschlagPilot Push abgeschlossen: neu=%s, aktualisiert=%s, übersprungen=%s",
+            result.get("created_count", 0),
+            result.get("updated_count", 0),
+            result.get("skipped_count", 0),
+        )
+        await self.async_request_refresh()
+        return result

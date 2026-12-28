@@ -1,0 +1,10 @@
+push_readings:
+  name: Zählerstände an AbschlagPilot senden
+  description: Liest alle konfigurierten Home-Assistant-Zählersensoren aus und überträgt sie an AbschlagPilot.
+  fields:
+    entry_id:
+      name: Config Entry ID
+      description: Optionale ID einer bestimmten AbschlagPilot-Integration. Wenn leer, werden alle konfigurierten Haushalte synchronisiert.
+      required: false
+      selector:
+        text:

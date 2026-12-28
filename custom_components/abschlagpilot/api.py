@@ -41,14 +41,22 @@ class AbschlagPilotApiClient:
             "Accept": "application/json",
         }
 
-    async def _get_json(
-        self, path: str, params: dict[str, str] | None = None
+    async def _request_json(
+        self,
+        method: str,
+        path: str,
+        params: dict[str, str] | None = None,
+        json_body: dict[str, Any] | None = None,
     ) -> Any:
         url = f"{self._base_url}{path}"
         try:
             async with asyncio.timeout(15):
-                async with self._session.get(
-                    url, headers=self._headers(), params=params
+                async with self._session.request(
+                    method,
+                    url,
+                    headers=self._headers(),
+                    params=params,
+                    json=json_body,
                 ) as response:
                     if response.status in (401, 403):
                         raise AbschlagPilotAuthError(
@@ -71,7 +79,7 @@ class AbschlagPilotApiClient:
 
     async def async_get_properties(self) -> list[dict[str, Any]]:
         """Fetch all accessible properties for the Config Flow dropdown."""
-        data = await self._get_json("/api/integrations/ha/properties")
+        data = await self._request_json("GET", "/api/integrations/ha/properties")
         if not isinstance(data, list):
             raise AbschlagPilotConnectionError("Invalid properties response format")
         return data
@@ -81,7 +89,20 @@ class AbschlagPilotApiClient:
     ) -> dict[str, Any]:
         """Fetch all sensor metrics for a property in a single poll."""
         params = {"property_id": property_id} if property_id else None
-        data = await self._get_json("/api/integrations/ha/sensors", params=params)
+        data = await self._request_json("GET", "/api/integrations/ha/sensors", params=params)
         if not isinstance(data, dict):
             raise AbschlagPilotConnectionError("Invalid sensors response format")
+        return data
+
+    async def async_push_readings(
+        self, readings: list[dict[str, Any]]
+    ) -> dict[str, Any]:
+        """Push meter readings from Home Assistant to AbschlagPilot."""
+        data = await self._request_json(
+            "POST",
+            "/api/integrations/readings/push",
+            json_body={"readings": readings},
+        )
+        if not isinstance(data, dict):
+            raise AbschlagPilotConnectionError("Invalid push response format")
         return data
