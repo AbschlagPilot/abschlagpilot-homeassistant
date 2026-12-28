@@ -1,0 +1,11 @@
+{
+  "domain": "abschlagpilot",
+  "name": "AbschlagPilot",
+  "codeowners": ["@AbschlagPilot"],
+  "config_flow": true,
+  "documentation": "https://github.com/AbschlagPilot/abschlagpilot-homeassistant",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/AbschlagPilot/abschlagpilot-homeassistant/issues",
+  "requirements": [],
+  "version": "1.0.0"
+}

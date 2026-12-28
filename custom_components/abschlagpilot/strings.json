@@ -1,0 +1,70 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "AbschlagPilot verbinden",
+        "description": "Gib deinen persönlichen API-Schlüssel aus AbschlagPilot (Profil → Smart Home Integration) ein.",
+        "data": {
+          "api_key": "API-Schlüssel (ap_live_...)",
+          "base_url": "AbschlagPilot Server-URL"
+        }
+      },
+      "select_property": {
+        "title": "Haushalt auswählen",
+        "description": "Wähle den Haushalt aus, für den Home-Assistant-Sensoren angelegt werden sollen.",
+        "data": {
+          "property_id": "Haushalt"
+        }
+      },
+      "reauth_confirm": {
+        "title": "API-Schlüssel erneuern",
+        "description": "Dein bisheriger API-Schlüssel ist ungültig oder wurde widerrufen. Bitte gib einen neuen Schlüssel ein.",
+        "data": {
+          "api_key": "Neuer API-Schlüssel"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "API-Schlüssel ungültig oder widerrufen.",
+      "cannot_connect": "Verbindung zu AbschlagPilot fehlgeschlagen.",
+      "no_properties": "In diesem Account wurde kein Haushalt gefunden."
+    },
+    "abort": {
+      "already_configured": "Dieser Haushalt ist bereits eingerichtet.",
+      "reauth_successful": "API-Schlüssel erfolgreich aktualisiert."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "AbschlagPilot Einstellungen",
+        "data": {
+          "scan_interval": "Abruf-Intervall (Sekunden, Standard: 3600)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "total_balance": { "name": "Gesamtsaldo" },
+      "total_recommended_installment": { "name": "Empfohlener Abschlag" },
+      "total_monthly_installment": { "name": "Aktueller Abschlag" },
+      "total_installment_diff": { "name": "Abschlagsdifferenz" },
+      "recommendation_status": { "name": "Empfehlungsstatus" },
+      "electricity_balance": { "name": "Strom Saldo" },
+      "electricity_annual_consumption": { "name": "Strom Jahresverbrauch" },
+      "gas_balance": { "name": "Gas Saldo" },
+      "gas_annual_consumption_kwh": { "name": "Gas Jahresverbrauch (kWh)" },
+      "gas_annual_consumption_m3": { "name": "Gas Jahresverbrauch (m³)" },
+      "water_balance": { "name": "Wasser Saldo" },
+      "water_annual_consumption": { "name": "Wasser Jahresverbrauch" },
+      "solar_savings": { "name": "Solar Ersparnis" },
+      "solar_total_kwh": { "name": "Solar Ertrag" },
+      "solar_coverage_percent": { "name": "Solar Autarkie" },
+      "latest_month_total_cost": { "name": "Letzter Monat Gesamtkosten" }
+    },
+    "binary_sensor": {
+      "alerts": { "name": "Warnungen" }
+    }
+  }
+}

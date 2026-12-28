@@ -1,0 +1,70 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect AbschlagPilot",
+        "description": "Enter your personal API key from AbschlagPilot (Profile → Smart Home Integration).",
+        "data": {
+          "api_key": "API Key (ap_live_...)",
+          "base_url": "AbschlagPilot Server URL"
+        }
+      },
+      "select_property": {
+        "title": "Select household",
+        "description": "Choose the household to create Home Assistant sensors for.",
+        "data": {
+          "property_id": "Household"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Update API key",
+        "description": "Your previous API key is invalid or was revoked. Please enter a new API key.",
+        "data": {
+          "api_key": "New API Key"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Invalid or revoked API key.",
+      "cannot_connect": "Failed to connect to AbschlagPilot.",
+      "no_properties": "No household found in this account."
+    },
+    "abort": {
+      "already_configured": "This household is already configured.",
+      "reauth_successful": "API key updated successfully."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "AbschlagPilot Settings",
+        "data": {
+          "scan_interval": "Polling interval (seconds, default: 3600)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "total_balance": { "name": "Total balance" },
+      "total_recommended_installment": { "name": "Recommended installment" },
+      "total_monthly_installment": { "name": "Current installment" },
+      "total_installment_diff": { "name": "Installment difference" },
+      "recommendation_status": { "name": "Recommendation status" },
+      "electricity_balance": { "name": "Electricity balance" },
+      "electricity_annual_consumption": { "name": "Electricity annual consumption" },
+      "gas_balance": { "name": "Gas balance" },
+      "gas_annual_consumption_kwh": { "name": "Gas annual consumption (kWh)" },
+      "gas_annual_consumption_m3": { "name": "Gas annual consumption (m³)" },
+      "water_balance": { "name": "Water balance" },
+      "water_annual_consumption": { "name": "Water annual consumption" },
+      "solar_savings": { "name": "Solar savings" },
+      "solar_total_kwh": { "name": "Solar yield" },
+      "solar_coverage_percent": { "name": "Solar self-sufficiency" },
+      "latest_month_total_cost": { "name": "Latest month total cost" }
+    },
+    "binary_sensor": {
+      "alerts": { "name": "Alerts" }
+    }
+  }
+}
