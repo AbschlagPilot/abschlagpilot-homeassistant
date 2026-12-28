@@ -2,11 +2,11 @@
 
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=AbschlagPilot&repository=abschlagpilot-homeassistant&category=integration)
 
-Offizielle **0-YAML** Home-Assistant-Integration für [AbschlagPilot](https://abschlagpilot.de) — bringe Gesamtsaldo, Abschlagsempfehlungen, Jahresverbräuche (Strom, Gas in kWh & m³, Wasser), Solar-Ersparnis und Vertrags-/Ablesewarnungen direkt per UI in dein Home-Assistant-Dashboard.
+Offizielle Home-Assistant-Integration für [AbschlagPilot](https://abschlagpilot.de) — bringe Gesamtsaldo, Abschlagsempfehlungen, Jahresverbräuche (Strom, Gas in kWh & m³, Wasser), Solar-Ersparnis und Vertrags-/Ablesewarnungen direkt per UI in dein Home-Assistant-Dashboard.
 
 ---
 
-## Einrichtung in 3 Schritten (ohne YAML)
+## Einrichtung in 3 Schritten
 
 1. **In HACS installieren:**
    Klicke oben auf den Button **„Open HACS repository“** (oder füge `https://github.com/AbschlagPilot/abschlagpilot-homeassistant` in HACS unter *Benutzerdefinierte Repositories* als **Integration** hinzu), lade die Integration herunter und starte Home Assistant einmal neu.
@@ -38,4 +38,4 @@ Offizielle **0-YAML** Home-Assistant-Integration für [AbschlagPilot](https://ab
 
 ---
 
-*English summary: Zero-YAML HACS custom integration for [AbschlagPilot](https://abschlagpilot.de). Install via HACS, enter your `ap_live_...` API key in the Home Assistant UI Config Flow, select your household if you manage multiple properties, and get all utility balances, installment recommendations, consumption metrics, and contract/reading alerts as native sensors.*
+*English summary: Official HACS custom integration for [AbschlagPilot](https://abschlagpilot.de). Install via HACS, enter your `ap_live_...` API key in the Home Assistant UI Config Flow, select your household if you manage multiple properties, and get all utility balances, installment recommendations, consumption metrics, and contract/reading alerts as native sensors.*
