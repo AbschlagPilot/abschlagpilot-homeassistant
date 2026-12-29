@@ -72,7 +72,7 @@ class AbschlagPilotDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 "",
                 "none",
             ):
-                _LOGGER.debug(
+                _LOGGER.warning(
                     "Überspringe Sensor %s (Zustand ungültig: %s)",
                     entity_id,
                     state.state if state else "None",
@@ -109,5 +109,13 @@ class AbschlagPilotDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             result.get("updated_count", 0),
             result.get("skipped_count", 0),
         )
+        for item in result.get("results") or []:
+            if item.get("status") in ("skipped", "error"):
+                _LOGGER.warning(
+                    "AbschlagPilot Push übersprungen/abgelehnt für %s (%s): %s",
+                    item.get("meter_name") or item.get("meter_id"),
+                    item.get("action"),
+                    item.get("message"),
+                )
         await self.async_request_refresh()
         return result

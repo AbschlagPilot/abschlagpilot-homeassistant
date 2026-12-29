@@ -73,6 +73,11 @@ class AbschlagPilotPushNowButton(
             configuration_url=base_url,
         )
 
+    @property
+    def available(self) -> bool:
+        """Keep push button usable even if the last scheduled poll failed."""
+        return True
+
     async def async_press(self) -> None:
         """Handle button press."""
         meter_mappings = dict(self._entry.options.get(CONF_METER_MAPPINGS) or {})

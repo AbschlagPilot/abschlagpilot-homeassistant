@@ -9,6 +9,9 @@ import aiohttp
 
 from .const import DEFAULT_BASE_URL
 
+REQUEST_TIMEOUT_SECONDS = 30
+GET_RETRY_DELAY_SECONDS = 2
+
 
 class AbschlagPilotAuthError(Exception):
     """Raised when API authentication fails (401/403)."""
@@ -49,33 +52,47 @@ class AbschlagPilotApiClient:
         json_body: dict[str, Any] | None = None,
     ) -> Any:
         url = f"{self._base_url}{path}"
-        try:
-            async with asyncio.timeout(15):
-                async with self._session.request(
-                    method,
-                    url,
-                    headers=self._headers(),
-                    params=params,
-                    json=json_body,
-                ) as response:
-                    if response.status in (401, 403):
-                        raise AbschlagPilotAuthError(
-                            f"Authentication failed with status {response.status}"
-                        )
-                    if response.status != 200:
-                        text = await response.text()
-                        raise AbschlagPilotConnectionError(
-                            f"Unexpected HTTP {response.status}: {text[:200]}"
-                        )
-                    return await response.json()
-        except AbschlagPilotAuthError:
-            raise
-        except AbschlagPilotConnectionError:
-            raise
-        except (aiohttp.ClientError, TimeoutError) as err:
-            raise AbschlagPilotConnectionError(
-                f"Error communicating with AbschlagPilot: {err}"
-            ) from err
+        max_attempts = 2 if method.upper() == "GET" else 1
+
+        for attempt in range(1, max_attempts + 1):
+            try:
+                async with asyncio.timeout(REQUEST_TIMEOUT_SECONDS):
+                    async with self._session.request(
+                        method,
+                        url,
+                        headers=self._headers(),
+                        params=params,
+                        json=json_body,
+                    ) as response:
+                        if response.status in (401, 403):
+                            raise AbschlagPilotAuthError(
+                                f"Authentication failed with status {response.status}"
+                            )
+                        if response.status != 200:
+                            text = await response.text()
+                            raise AbschlagPilotConnectionError(
+                                f"Unexpected HTTP {response.status}: {text[:200]}"
+                            )
+                        return await response.json()
+            except AbschlagPilotAuthError:
+                raise
+            except AbschlagPilotConnectionError:
+                raise
+            except TimeoutError as err:
+                if attempt < max_attempts:
+                    await asyncio.sleep(GET_RETRY_DELAY_SECONDS)
+                    continue
+                raise AbschlagPilotConnectionError(
+                    f"Timeout nach {REQUEST_TIMEOUT_SECONDS}s bei {method} {path}"
+                ) from err
+            except aiohttp.ClientError as err:
+                if attempt < max_attempts:
+                    await asyncio.sleep(GET_RETRY_DELAY_SECONDS)
+                    continue
+                detail = str(err) or type(err).__name__
+                raise AbschlagPilotConnectionError(
+                    f"Error communicating with AbschlagPilot ({method} {path}): {detail}"
+                ) from err
 
     async def async_get_properties(self) -> list[dict[str, Any]]:
         """Fetch all accessible properties for the Config Flow dropdown."""
