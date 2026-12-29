@@ -13,7 +13,7 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import PERCENTAGE, UnitOfEnergy, UnitOfVolume
+from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfEnergy, UnitOfVolume
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -190,6 +190,33 @@ SENSOR_DESCRIPTIONS: tuple[AbschlagPilotSensorEntityDescription, ...] = (
 )
 
 
+def _meter_icon(utility_type: str, purpose: str | None) -> str:
+    """Return an MDI icon for a diagnostic meter sensor."""
+    u = (utility_type or "").upper()
+    p = (purpose or "").upper()
+    if u == "GAS":
+        return "mdi:meter-gas"
+    if u == "WATER":
+        return "mdi:water-pump"
+    if u == "SOLAR":
+        return "mdi:transmission-tower-export" if p == "FEED_IN" else "mdi:solar-power"
+    return "mdi:meter-electric"
+
+
+def _meter_device_class(utility_type: str, unit: str | None) -> SensorDeviceClass | None:
+    """Return a matching SensorDeviceClass for a diagnostic meter sensor."""
+    u = (utility_type or "").upper()
+    unit_norm = (unit or "").strip().lower()
+    if unit_norm in ("kwh", "wh", "mwh"):
+        return SensorDeviceClass.ENERGY
+    if unit_norm in ("m³", "m3"):
+        if u == "GAS":
+            return SensorDeviceClass.GAS
+        if u == "WATER":
+            return SensorDeviceClass.WATER
+    return None
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -199,11 +226,14 @@ async def async_setup_entry(
     coordinator: AbschlagPilotDataUpdateCoordinator = hass.data[DOMAIN][entry.entry_id]
     data = coordinator.data or {}
 
-    entities = [
+    entities: list[SensorEntity] = [
         AbschlagPilotSensorEntity(coordinator, entry, description)
         for description in SENSOR_DESCRIPTIONS
         if description.exists_fn(data)
     ]
+    for meter_data in data.get("meters") or []:
+        if meter_data.get("meter_id"):
+            entities.append(AbschlagPilotMeterSensorEntity(coordinator, entry, meter_data))
     async_add_entities(entities)
 
 
@@ -249,3 +279,75 @@ class AbschlagPilotSensorEntity(
         if self.entity_description.attrs_fn is None:
             return None
         return self.entity_description.attrs_fn(self.coordinator.data or {})
+
+
+class AbschlagPilotMeterSensorEntity(
+    CoordinatorEntity[AbschlagPilotDataUpdateCoordinator], SensorEntity
+):
+    """Diagnostic sensor exposing an AbschlagPilot meter's latest reading and metadata."""
+
+    _attr_has_entity_name = True
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_state_class = None
+
+    def __init__(
+        self,
+        coordinator: AbschlagPilotDataUpdateCoordinator,
+        entry: ConfigEntry,
+        meter_data: dict[str, Any],
+    ) -> None:
+        super().__init__(coordinator)
+        self._meter_id = str(meter_data["meter_id"])
+        meta = (coordinator.data or {}).get("meta") or {}
+        property_id = meta.get("property_id") or entry.data.get(CONF_PROPERTY_ID) or entry.entry_id
+        property_name = meta.get("property_name") or entry.data.get(CONF_PROPERTY_NAME) or "Haushalt"
+        base_url = entry.data.get(CONF_BASE_URL, DEFAULT_BASE_URL)
+
+        meter_name = meter_data.get("name") or "Zähler"
+        utility_type = str(meter_data.get("utility_type") or "ELECTRICITY")
+        purpose = meter_data.get("purpose")
+        unit = meter_data.get("unit") or None
+
+        self._attr_unique_id = f"{property_id}_meter_{self._meter_id}"
+        self._attr_name = f"Zähler: {meter_name}"
+        self._attr_native_unit_of_measurement = unit
+        self._attr_icon = _meter_icon(utility_type, purpose)
+        self._attr_device_class = _meter_device_class(utility_type, unit)
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, property_id)},
+            name=f"AbschlagPilot – {property_name}",
+            manufacturer="AbschlagPilot",
+            model="Energie-Cockpit",
+            sw_version=meta.get("app_version"),
+            configuration_url=base_url,
+        )
+
+    def _current_meter(self) -> dict[str, Any] | None:
+        for meter in (self.coordinator.data or {}).get("meters") or []:
+            if str(meter.get("meter_id")) == self._meter_id:
+                return meter
+        return None
+
+    @property
+    def native_value(self) -> Any:
+        """Return the latest recorded value of the meter."""
+        meter = self._current_meter()
+        return meter.get("latest_value") if meter else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Return reading timestamp, source, and overdue metadata."""
+        meter = self._current_meter()
+        if not meter:
+            return None
+        return {
+            "meter_id": self._meter_id,
+            "utility_type": meter.get("utility_type"),
+            "purpose": meter.get("purpose"),
+            "obis_code": meter.get("obis_code"),
+            "last_reading_date": meter.get("last_reading_date"),
+            "last_reading_datetime": meter.get("last_reading_datetime"),
+            "last_reading_source": meter.get("last_reading_source"),
+            "days_since_last_reading": meter.get("days_since_last_reading"),
+            "is_overdue": meter.get("is_overdue"),
+        }
